@@ -3,6 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Запис">
+<meta name="theme-color" content="#2f6b57">
+<link rel="apple-touch-icon" href="icon.png">
 <title>Запис клієнтів</title>
 <meta name="claude:search" content="Календар запису клієнтів для косметолога українською мовою. Можна вибрати день у місяці, додати клієнта з часом, послугою та телефоном, змінити або видалити запис. Світлий шавлієвий дизайн із темною темою.">
 <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;700&display=swap" rel="stylesheet">
@@ -42,6 +47,9 @@ label input{font-size:1rem;color:var(--ink);width:100%;min-width:0}
 #msg{color:var(--bad);margin:0;min-height:1.4em}
 #login{max-width:340px;margin:10vh auto;padding:16px;grid-template-columns:1fr}
 [hidden]{display:none!important}
+li a{color:var(--acc);border:1px solid var(--line);border-radius:10px;padding:4px 10px;font-size:.85rem;align-self:start;text-decoration:none}
+input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;display:block;width:100%;min-width:0;max-width:100%;height:2.9em;text-align:left}
+input::-webkit-date-and-time-value{text-align:left;margin:0}
 </style>
 </head>
 <body>
@@ -105,6 +113,7 @@ function render(){
     const li=add("li",l);add("b",li,a.time);
     const d=add("div",li);add("span",d,a.name);
     add("p",d,[a.service,a.dur+" хв",a.phone].filter(Boolean).join(", "));
+    if(a.phone){const m=add("a",li,"SMS");m.href="sms:"+a.phone.replace(/[^+\d]/g,"")+"?&body="+encodeURIComponent("Вітаємо, "+a.name+"! Ви записані "+a.date.split("-").reverse().join(".")+" о "+a.time+(a.service?", послуга: "+a.service:"")+".")}
     add("button",li,"Змінити").onclick=()=>{editId=id;for(const k of ["date","time","name","service","phone","dur"])el[k].value=a[k];$("save").textContent="Зберегти";$("cancel").hidden=false;el.name.focus()};
     add("button",li,askId===id?"Точно видалити?":"Видалити").onclick=async()=>{
       if(askId!==id){askId=id;render();return}
