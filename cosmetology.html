@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Запис клієнтів</title>
+<meta name="claude:search" content="Календар запису клієнтів для косметолога українською мовою. Можна вибрати день у місяці, додати клієнта з часом, послугою та телефоном, змінити або видалити запис. Світлий шавлієвий дизайн із темною темою.">
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef2ef;--card:#fff;--ink:#1f2e29;--mute:#5d6f68;--line:#d5ded9;--acc:#2f6b57;--on:#fff;--soft:#dcebe3;--bad:#a8324a;color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#131b18;--card:#1c2723;--ink:#e6efea;--mute:#9db0a8;--line:#33433c;--acc:#86c7ad;--on:#10201a;--soft:#27403549;--bad:#f08a9d;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#131b18;--card:#1c2723;--ink:#e6efea;--mute:#9db0a8;--line:#33433c;--acc:#86c7ad;--on:#10201a;--soft:#27403549;--bad:#f08a9d;color-scheme:dark}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Golos Text",system-ui,sans-serif}
+main{max-width:920px;margin:auto;padding:16px;display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));align-items:start}
+h1{grid-column:1/-1;margin:0;font-size:1.6rem}
+section{background:var(--card);border-radius:18px;padding:16px;min-width:0}
+h2{margin:0;font-size:1.1rem;flex:1}
+.bar{display:flex;gap:8px;align-items:center;margin-bottom:12px}
+button,input{font:inherit;color:inherit;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:9px 12px}
+button{cursor:pointer}
+button.main{background:var(--acc);border-color:var(--acc);color:var(--on);font-weight:500}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.grid span{color:var(--mute);font-size:.8rem}
+.grid button{border:0;padding:6px 0;aspect-ratio:1;min-width:0;line-height:1.1}
+.grid button small{display:block;font-size:.65rem;color:var(--acc);height:.8rem}
+.grid .today{box-shadow:inset 0 0 0 2px var(--acc)}
+.grid .sel{background:var(--acc);color:var(--on)}
+.grid .sel small{color:var(--on)}
+ul{list-style:none;margin:0 0 16px;padding:0}
+li{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+li b{min-width:3.2em;color:var(--acc)}
+li div{flex:1;min-width:120px;overflow-wrap:anywhere}
+li p{margin:0;color:var(--mute);font-size:.9rem}
+li button{padding:4px 10px;font-size:.85rem;align-self:start}
+form{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+label{display:grid;gap:3px;font-size:.85rem;color:var(--mute);min-width:0}
+label input{font-size:1rem;color:var(--ink);width:100%;min-width:0}
+.wide{grid-column:1/-1}
+#msg{color:var(--bad);margin:0;min-height:1.4em}
+#login{max-width:340px;margin:10vh auto;padding:16px;grid-template-columns:1fr}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<form id="login">
+  <h1>Вхід</h1>
+  <label>Логін<input name="u" value="admin" autocomplete="username" required></label>
+  <label>Пароль<input name="p" type="password" autocomplete="current-password" required></label>
+  <p id="err" role="alert"></p>
+  <button class="main">Увійти</button>
+</form>
+<main id="app" hidden>
+<h1>Запис клієнтів</h1>
+<button id="out" class="wide">Вийти</button>
+<section>
+  <div class="bar"><button id="prev" aria-label="Попередній місяць">‹</button><h2 id="month"></h2><button id="now">Сьогодні</button><button id="next" aria-label="Наступний місяць">›</button></div>
+  <div class="grid" id="grid"></div>
+</section>
+<section>
+  <div class="bar"><h2 id="day"></h2></div>
+  <ul id="list"></ul>
+  <form id="form">
+    <label>Дата<input name="date" type="date" required></label>
+    <label>Час<input name="time" type="time" step="300" required></label>
+    <label class="wide">Ім’я клієнта<input name="name" required maxlength="80"></label>
+    <label class="wide">Послуга<input name="service" maxlength="100" placeholder="Наприклад, чистка обличчя"></label>
+    <label>Телефон<input name="phone" type="tel" maxlength="30"></label>
+    <label>Тривалість, хв<input name="dur" type="number" min="5" max="600" step="5" value="60" required></label>
+    <p id="msg" class="wide" role="status">Завантажую записи…</p>
+    <button class="main wide" id="save" disabled>Записати</button>
+    <button type="button" class="wide" id="cancel" hidden>Скасувати зміну</button>
+  </form>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script>
+<script>
+// ВСТАВТЕ СВОЇ ДАНІ З SUPABASE
+const SUPABASE_URL="https://dlbztjddzyaveexstcfu.supabase.co";
+const SUPABASE_KEY="sb_publishable_ANi1AI8F6GBEUFWTx8aDmw_wdntawkR";
+const $=id=>document.getElementById(id),f=$("form"),el=f.elements;
+const iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+let items={},sel=iso(new Date()),view=new Date(),editId=null,askId=null,warned="",store=null;
+const onDay=d=>Object.entries(items).filter(([,a])=>a.date===d).sort((a,b)=>a[1].time.localeCompare(b[1].time));
+function add(tag,parent,text,cls){const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;parent.append(e);return e}
+function render(){
+  const y=view.getFullYear(),m=view.getMonth(),g=$("grid");
+  $("month").textContent=new Date(y,m).toLocaleDateString("uk",{month:"long",year:"numeric"}).replace(" р.","");
+  g.textContent="";
+  "Пн Вт Ср Чт Пт Сб Нд".split(" ").forEach(d=>add("span",g,d));
+  for(let i=(new Date(y,m,1).getDay()+6)%7;i--;)add("span",g);
+  for(let n=1;n<=new Date(y,m+1,0).getDate();n++){
+    const d=iso(new Date(y,m,n)),c=onDay(d).length;
+    const b=add("button",g,n,(d===sel?"sel ":"")+(d===iso(new Date())?"today":""));
+    add("small",b,c?"● "+c:"");
+    b.setAttribute("aria-label",n+", записів: "+c);
+    b.onclick=()=>{sel=d;el.date.value=d;askId=null;render()};
+  }
+  $("day").textContent=new Date(sel+"T12:00").toLocaleDateString("uk",{weekday:"long",day:"numeric",month:"long"});
+  const l=$("list"),rows=onDay(sel);l.textContent="";
+  if(!rows.length)add("li",l,"На цей день записів немає. Додайте клієнта нижче.");
+  rows.forEach(([id,a])=>{
+    const li=add("li",l);add("b",li,a.time);
+    const d=add("div",li);add("span",d,a.name);
+    add("p",d,[a.service,a.dur+" хв",a.phone].filter(Boolean).join(", "));
+    add("button",li,"Змінити").onclick=()=>{editId=id;for(const k of ["date","time","name","service","phone","dur"])el[k].value=a[k];$("save").textContent="Зберегти";$("cancel").hidden=false;el.name.focus()};
+    add("button",li,askId===id?"Точно видалити?":"Видалити").onclick=async()=>{
+      if(askId!==id){askId=id;render();return}
+      try{await store.del(id);if(editId===id)reset()}catch(e){$("msg").textContent="Не вдалося видалити. Спробуйте ще раз."}
+    };
+  });
+}
+function reset(){editId=null;warned="";el.name.value=el.service.value=el.phone.value=el.time.value="";el.dur.value=60;el.date.value=sel;$("save").textContent="Записати";$("cancel").hidden=true}
+const mins=t=>+t.slice(0,2)*60+ +t.slice(3);
+f.onsubmit=async e=>{
+  e.preventDefault();
+  const a={};for(const k of ["date","time","name","service","phone","dur"])a[k]=el[k].value.trim();
+  const s=mins(a.time),key=a.date+a.time+a.dur;
+  const clash=onDay(a.date).find(([id,b])=>id!==editId&&s<mins(b.time)+ +b.dur&&mins(b.time)<s+ +a.dur);
+  if(clash&&warned!==key){warned=key;$("msg").textContent="Цей час перетинається із записом: "+clash[1].time+", "+clash[1].name+". Натисніть ще раз, щоб усе одно записати.";return}
+  $("save").disabled=true;
+  try{await store.set(editId||"a"+Date.now()+Math.random().toString(36).slice(2,6),a);sel=a.date;view=new Date(a.date+"T12:00");$("msg").textContent="";reset();render()}
+  catch(err){$("msg").textContent="Не вдалося зберегти. Спробуйте ще раз."}
+  $("save").disabled=false;
+};
+$("cancel").onclick=()=>{reset();$("msg").textContent=""};
+$("prev").onclick=()=>{view=new Date(view.getFullYear(),view.getMonth()-1,1);render()};
+$("next").onclick=()=>{view=new Date(view.getFullYear(),view.getMonth()+1,1);render()};
+$("now").onclick=()=>{view=new Date();sel=iso(view);el.date.value=sel;render()};
+function ready(){$("save").disabled=false;$("msg").textContent=""}
+let sb=null;
+const L=$("login"),check=r=>{if(r.error)throw r.error;return r.data};
+async function load(){
+  try{const rows=check(await sb.from("appts").select("id,data"));items={};rows.forEach(r=>items[r.id]=r.data);ready();render()}
+  catch(e){$("msg").textContent="Не вдалося завантажити записи. Перевірте інтернет."}
+}
+function show(on){L.hidden=on;$("app").hidden=!on;if(on)load();else{items={};reset();render()}}
+store={
+  set:async(id,a)=>{check(await sb.from("appts").upsert({id,data:a}));await load()},
+  del:async id=>{check(await sb.from("appts").delete().eq("id",id));await load()}
+};
+L.onsubmit=async e=>{
+  e.preventDefault();$("err").textContent="";
+  if(!sb){$("err").textContent="Спочатку вставте у файл адресу та ключ Supabase.";return}
+  const u=L.elements.u.value.trim();
+  const {error}=await sb.auth.signInWithPassword({email:u.includes("@")?u:u+"@example.com",password:L.elements.p.value});
+  if(error)$("err").textContent="Не вдалося увійти. Перевірте логін, пароль та інтернет.";
+  else{L.elements.p.value="";show(true)}
+};
+$("out").onclick=async()=>{await sb.auth.signOut();show(false)};
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!$("app").hidden)load()});
+el.date.value=sel;render();
+if(window.supabase&&!SUPABASE_URL.includes("ВАШ")){
+  sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+  sb.auth.getSession().then(r=>{if(r.data.session)show(true)});
+}
+</script>
+</body>
+</html>
