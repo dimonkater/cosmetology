@@ -152,7 +152,7 @@ store={
 };
 L.onsubmit=async e=>{
   e.preventDefault();$("err").textContent="";
-  if(!sb){$("err").textContent="Спочатку вставте у файл адресу та ключ Supabase.";return}
+  if(!sb){$("err").textContent="Не завантажився модуль входу. Перевірте інтернет і відкрийте застосунок знову.";return}
   const u=L.elements.u.value.trim();
   const {error}=await sb.auth.signInWithPassword({email:u.includes("@")?u:u+"@example.com",password:L.elements.p.value});
   if(error)$("err").textContent="Не вдалося увійти. Перевірте логін, пароль та інтернет.";
